@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Math Roguelike">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%233498db'/><text x='50' y='67' font-size='50' text-anchor='middle' fill='white'>⚡</text></svg>">
+    <title>Math Roguelike - Arena Matemática</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 50%, #0a0e27, #000000);
+            font-family: 'Segoe UI', 'Poppins', 'Arial', sans-serif;
+            overflow-x: hidden;
+            touch-action: pan-x pan-y;
+        }
+
+        /* Menu Inicial */
+        .start-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0a0e27, #1a1a3e);
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .menu-card {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(20px);
+            border-radius: 50px;
+            padding: 40px 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 2px solid rgba(255,215,0,0.3);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .game-title {
+            font-size: 42px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 15px;
+        }
+
+        @media (min-width: 768px) {
+            .game-title {
+                font-size: 48px;
+            }
+            .menu-card {
+                padding: 50px;
+            }
+        }
+
+        .game-subtitle {
+            color: #aaa;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 25px 0;
+        }
+
+        .menu-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            touch-action: manipulation;
+        }
+
+        @media (min-width: 768px) {
+            .menu-btn {
+                padding: 18px;
+                font-size: 18px;
+            }
+        }
+
+        .menu-btn:hover, .menu-btn:active {
+            transform: scale(1.02);
+            box-shadow: 0 5px 20px rgba(52,152,219,0.4);
+        }
+
+        .menu-btn.primary {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            font-size: 18px;
+        }
+
+        @media (min-width: 768px) {
+            .menu-btn.primary {
+                font-size: 22px;
+            }
+        }
+
+        .difficulty-select {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .difficulty-btn {
+            background: rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+            font-size: 14px;
+        }
+
+        .difficulty-btn.selected {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            border-color: #fff;
+        }
+
+        .stats-preview {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 12px;
+        }
+
+        @media (min-width: 768px) {
+            .stats-preview {
+                font-size: 14px;
+            }
+        }
+
+        /* Efeito de partículas de fundo */
+        .particle-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .game-container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            background: rgba(0,0,0,0.85);
+            border-radius: 30px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+            display: none;
+        }
+
+        /* Header com stats do jogador */
+        .player-stats {
+            background: linear-gradient(135deg, rgba(44,62,80,0.95), rgba(26,26,46,0.95));
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 8px;
+            border-bottom: 3px solid #f39c12;
+        }
+
+        .stat-card {
+            background: rgba(0,0,0,0.6);
+            padding: 6px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 9px;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        @media (min-width: 768px) {
+            .stat-label {
+                font-size: 11px;
+            }
+            .stat-value {
+                font-size: 22px;
+            }
+            .stat-card {
+                padding: 10px;
+            }
+        }
+
+        .health-bar {
+            background: #2c3e50;
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .health-fill {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+            width: 100%;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        /* Botões de controle */
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(0,0,0,0.5);
+            justify-content: space-between;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            touch-action: manipulation;
+            font-size: 14px;
+            flex: 1;
+        }
+
+        .control-btn.menu {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .control-btn.pause {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+
+        @media (min-width: 768px) {
+            .control-btn {
+                padding: 12px 25px;
+                font-size: 16px;
+                flex: none;
+            }
+            .game-controls {
+                justify-content: flex-end;
+            }
+        }
+
+        /* Área principal de batalha - Mobile First */
+        .battle-area {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            padding: 15px;
+        }
+
+        @media (min-width: 768px) {
+            .battle-area {
+                grid-template-columns: 1fr 1fr;
+                padding: 30px;
+                gap: 20px;
+            }
+        }
+
+        .enemy-section {
+            background: linear-gradient(135deg, rgba(45,27,78,0.9), rgba(26,26,46,0.9));
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid #e74c3c;
+        }
+
+        .enemy-sprite {
+            font-size: 80px;
+            margin: 10px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @media (min-width: 768px) {
+            .enemy-sprite {
+                font-size: 120px;
+            }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .enemy-name {
+            font-size: 18px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        @media (min-width: 768px) {
+            .enemy-name {
+                font-size: 24px;
+            }
+        }
+
+        .enemy-health {
+            background: #2c3e50;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .enemy-health-fill {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+            width: 100%;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .combat-section {
+            background: linear-gradient(135deg, rgba(30,60,114,0.9), rgba(42,82,152,0.9));
+            border-radius: 20px;
+            padding: 20px;
+        }
+
+        .question-text {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            background: linear-gradient(135deg, #fff, #f39c12);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 15px;
+            word-wrap: break-word;
+        }
+
+        @media (min-width: 768px) {
+            .question-text {
+                font-size: 38px;
+            }
+        }
+
+        .timer-bar {
+            background: #2c3e50;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .timer-fill {
+            background: linear-gradient(90deg, #2ecc71, #27ae60);
+            width: 100%;
+            height: 100%;
+            transition: width 0.1s linear;
+        }
+
+        .timer-fill.warning {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+
+        .answer-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .answer-input {
+            flex: 1;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.95);
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .attack-btn {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .items-grid, .upgrade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .item-card, .upgrade-btn {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            padding: 8px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            font-size: 12px;
+        }
+
+        @media (min-width: 768px) {
+            .item-card, .upgrade-btn {
+                padding: 10px;
+                font-size: 14px;
+            }
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 8px;
+        }
+
+        .damage-number {
+            position: fixed;
+            font-size: 24px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+            z-index: 2000;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-60px) scale(1.3);
+            }
+        }
+
+        .notification {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            animation: slideDown 0.3s ease;
+            z-index: 2000;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateX(-50%) translateY(-100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .pause-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 9000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .pause-card {
+            background: linear-gradient(135deg, #2c3e50, #1a1a2e);
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .pause-title {
+            color: #f39c12;
+            font-size: 28px;
+            margin-bottom: 25px;
+        }
+
+        .pause-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .pause-btn {
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a2e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #f39c12;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+<div class="particle-bg" id="particleBg"></div>
+
+<!-- Menu Inicial -->
+<div class="start-menu" id="startMenu">
+    <div class="menu-card">
+        <div class="game-title">⚡ MATH ROGUELIKE ⚡</div>
+        <div class="game-subtitle">Resolva contas, derrote inimigos, sobreviva!</div>
+        
+        <div class="difficulty-select">
+            <div class="difficulty-btn" data-diff="0">🌱 Fácil</div>
+            <div class="difficulty-btn selected" data-diff="1">⚔️ Normal</div>
+            <div class="difficulty-btn" data-diff="2">🔥 Difícil</div>
+        </div>
+        
+        <div class="menu-buttons">
+            <button class="menu-btn primary" id="startGameBtn">▶ INICIAR JOGO</button>
+            <button class="menu-btn" id="howToPlayBtn">📖 COMO JOGAR</button>
+        </div>
+        
+        <div class="stats-preview">
+            <div>⏰ Tempo por questão: <strong>30 segundos</strong></div>
+            <div>⚔️ Acerte para atacar | ❌ Erre ou timeout toma dano</div>
+            <div>💰 Compre itens e upgrades com seus pontos!</div>
+        </div>
+    </div>
+</div>
+
+<!-- Menu de Pausa -->
+<div class="pause-menu" id="pauseMenu">
+    <div class="pause-card">
+        <div class="pause-title">⏸ JOGO PAUSADO</div>
+        <div class="pause-buttons">
+            <button class="menu-btn" id="resumeBtn">▶ CONTINUAR</button>
+            <button class="menu-btn" id="pauseQuitBtn">🏠 SAIR PARA O MENU</button>
+        </div>
+    </div>
+</div>
+
+<div class="game-container" id="gameContainer">
+    <!-- Stats do jogador -->
+    <div class="player-stats">
+        <div class="stat-card">
+            <div class="stat-label">❤️ VIDA</div>
+            <div class="stat-value" id="playerHealth">100</div>
+            <div class="health-bar"><div class="health-fill" id="playerHealthBar" style="width: 100%"></div></div>
+        </div>
+        <div class="stat-card"><div class="stat-label">⚔️ DANO</div><div class="stat-value" id="playerDamage">15</div></div>
+        <div class="stat-card"><div class="stat-label">💰 PONTOS</div><div class="stat-value" id="playerScore">0</div></div>
+        <div class="stat-card"><div class="stat-label">🔥 SEQ</div><div class="stat-value" id="currentStreak">0</div></div>
+        <div class="stat-card"><div class="stat-label">🏆 MELHOR</div><div class="stat-value" id="bestStreak">0</div></div>
+        <div class="stat-card"><div class="stat-label">💀 INIMIGOS</div><div class="stat-value" id="enemiesDefeated">0</div></div>
+    </div>
+
+    <!-- Botões de controle da batalha -->
+    <div class="game-controls">
+        <button class="control-btn pause" id="pauseGameBtn">⏸ PAUSAR</button>
+        <button class="control-btn menu" id="menuQuitBtn">🏠 SAIR PARA O MENU</button>
+    </div>
+
+    <div class="battle-area">
+        <div class="enemy-section">
+            <div class="enemy-sprite" id="enemySprite">👾</div>
+            <div class="enemy-name" id="enemyName">Inimigo</div>
+            <div class="enemy-health"><div class="enemy-health-fill" id="enemyHealthBar" style="width: 100%"></div></div>
+            <div class="enemy-stats" style="display: flex; justify-content: space-around; margin-top: 10px;">
+                <span>❤️ <span id="enemyHealth">100</span></span>
+                <span>⚔️ <span id="enemyDamage">10</span></span>
+                <span>⭐ <span id="enemyReward">20</span></span>
+            </div>
+        </div>
+
+        <div class="combat-section">
+            <div class="question-area">
+                <div class="question-text" id="questionText">Resolva para atacar!</div>
+                <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width: 100%"></div></div>
+                <div class="answer-area">
+                    <input type="number" id="answerInput" class="answer-input" placeholder="Digite sua resposta" autocomplete="off" inputmode="numeric">
+                    <button id="attackBtn" class="attack-btn">⚔️ ATACAR!</button>
+                </div>
+                <div id="combatFeedback" style="margin-top: 10px; font-size: 13px; color: #fff; text-align: center;"></div>
+            </div>
+
+            <div class="inventory-section" style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 15px; margin-top: 15px;">
+                <div style="color: #f39c12; margin-bottom: 10px; font-size: 14px;">🎒 INVENTÁRIO</div>
+                <div class="items-grid" id="itemsGrid"></div>
+            </div>
+
+            <div class="upgrade-shop" style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 15px; margin-top: 15px;">
+                <div style="color: #f39c12; margin-bottom: 10px; font-size: 14px;">⬆️ UPGRADES</div>
+                <div class="upgrade-grid" id="upgradeGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="achievements-panel" style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 15px; margin: 15px;">
+        <div style="color: #f39c12; margin-bottom: 10px; font-size: 14px;">🏅 CONQUISTAS</div>
+        <div class="achievements-grid" id="achievementsGrid"></div>
+    </div>
+</div>
+
+<script>
+    // ==================== CONFIGURAÇÕES ====================
+    const TIME_LIMIT = 30; // 30 segundos para responder
+    let difficulty = 1; // 0=fácil, 1=normal, 2=difícil
+    let gameActive = false;
+    let waitingResponse = false;
+    let timerInterval = null;
+    let isPaused = false;
+    
+    // Multiplicadores de dificuldade
+    const difficultySettings = {
+        0: { name: "Fácil", damageMult: 0.7, healthMult: 0.8, rewardMult: 0.8, startHealth: 120 },
+        1: { name: "Normal", damageMult: 1, healthMult: 1, rewardMult: 1, startHealth: 100 },
+        2: { name: "Difícil", damageMult: 1.3, healthMult: 1.2, rewardMult: 1.2, startHealth: 80 }
+    };
+    
+    // ==================== SISTEMA DE CONQUISTAS ====================
+    let achievements = {
+        firstBlood: { name: "🏆 Primeiro Sangue", desc: "Derrote 1 inimigo", unlocked: false },
+        streakMaster: { name: "⚡ Mestre da Sequência", desc: "Sequência de 10 acertos", unlocked: false },
+        richPlayer: { name: "💰 Magnata", desc: "1000 pontos", unlocked: false },
+        survivor: { name: "🛡️ Sobrevivente", desc: "Sobreviva a 50 ataques", unlocked: false },
+        bossKiller: { name: "👑 Matador de Chefes", desc: "Derrote um chefe", unlocked: false }
+    };
+    
+    // ==================== ITENS ====================
+    const ITEMS = {
+        pocaoVida: { name: "💊 Poção", desc: "Cura 30 HP", cost: 50, emoji: "💊", effect: () => { 
+            player.health = Math.min(player.maxHealth, player.health + 30);
+            updatePlayerUI();
+            createFloatingText("+30 ❤️", "#2ecc71");
+        }},
+        escudo: { name: "🛡️ Escudo", desc: "Bloqueia 1 dano", cost: 60, emoji: "🛡️", effect: () => { 
+            player.shield++;
+            createFloatingText("🛡️ Escudo ativado!", "#3498db");
+        }},
+        pocaoDano: { name: "⚡ Dano+", desc: "Próximo ataque +100%", cost: 70, emoji: "⚡", effect: () => { 
+            player.nextAttackBonus = 2;
+            createFloatingText("Dano Duplicado!", "#f39c12");
+        }}
+    };
+    
+    const UPGRADES = {
+        maxHealth: { name: "❤️ Vitalidade", baseCost: 100, effect: (level) => ({ health: 20 * level }) },
+        damage: { name: "⚔️ Força", baseCost: 80, effect: (level) => ({ damage: 5 * level }) }
+    };
+    
+    // ==================== ESTADO DO JOGO ====================
+    let player = {
+        health: 100,
+        maxHealth: 100,
+        baseDamage: 15,
+        score: 0,
+        currentStreak: 0,
+        bestStreak: 0,
+        enemiesDefeated: 0,
+        bossesDefeated: 0,
+        damageTaken: 0,
+        nextAttackBonus: 1,
+        shield: 0,
+        upgrades: { maxHealth: 0, damage: 0 }
+    };
+    
+    let currentEnemy = null;
+    let currentQuestion = null;
+    let timeLeft = TIME_LIMIT;
+    let isBossFight = false;
+    
+    // ==================== GERADOR DE QUESTÕES ====================
+    function generateQuestion() {
+        const diffLevel = Math.min(5, Math.floor(player.score / 300));
+        
+        if(diffLevel <= 2) {
+            const a = Math.floor(Math.random() * 20) + 1;
+            const b = Math.floor(Math.random() * 20) + 1;
+            const op = Math.random() > 0.5 ? '+' : '-';
+            if(op === '+') return { text: `${a} + ${b}`, answer: a + b };
+            return { text: `${Math.max(a,b)} - ${Math.min(a,b)}`, answer: Math.abs(a - b) };
+        }
+        else if(diffLevel <= 4) {
+            const a = Math.floor(Math.random() * 12) + 1;
+            const b = Math.floor(Math.random() * 12) + 1;
+            return { text: `${a} × ${b}`, answer: a * b };
+        }
+        else {
+            const percent = Math.floor(Math.random() * 90) + 10;
+            const num = Math.floor(Math.random() * 200) + 50;
+            return { text: `${percent}% de ${num}`, answer: Math.round((percent * num) / 100) };
+        }
+    }
+    
+    // ==================== GERADOR DE INIMIGOS ====================
+    function generateEnemy() {
+        const isBoss = (player.enemiesDefeated > 0 && player.enemiesDefeated % 8 === 0) && !isBossFight;
+        const diff = difficultySettings[difficulty];
+        
+        if(isBoss) {
+            isBossFight = true;
+            const baseHealth = 150 * diff.healthMult;
+            return {
+                name: "👑 CHEFE DO CÁLCULO",
+                sprite: "👹",
+                health: baseHealth,
+                maxHealth: baseHealth,
+                damage: 18 * diff.damageMult,
+                reward: 150 * diff.rewardMult,
+                isBoss: true
+            };
+        }
+        
+        const enemies = [
+            { name: "Slime", sprite: "🟢", health: 40, damage: 8, reward: 25 },
+            { name: "Goblin", sprite: "👺", health: 55, damage: 12, reward: 35 },
+            { name: "Mago", sprite: "🧙", health: 45, damage: 15, reward: 45 },
+            { name: "Dragão", sprite: "🐉", health: 70, damage: 14, reward: 55 }
+        ];
+        
+        const selected = enemies[Math.floor(Math.random() * enemies.length)];
+        return {
+            ...selected,
+            health: selected.health * diff.healthMult,
+            maxHealth: selected.health * diff.healthMult,
+            damage: selected.damage * diff.damageMult,
+            reward: selected.reward * diff.rewardMult,
+            isBoss: false
+        };
+    }
+    
+    // ==================== FUNÇÕES DE PAUSA ====================
+    function pauseGame() {
+        if(!gameActive || isPaused) return;
+        isPaused = true;
+        if(timerInterval) clearInterval(timerInterval);
+        document.getElementById('pauseMenu').style.display = 'flex';
+    }
+    
+    function resumeGame() {
+        if(!gameActive || !isPaused) return;
+        isPaused = false;
+        document.getElementById('pauseMenu').style.display = 'none';
+        resetTimer();
+    }
+    
+    function quitToMenu() {
+        gameActive = false;
+        isPaused = false;
+        if(timerInterval) clearInterval(timerInterval);
+        document.getElementById('pauseMenu').style.display = 'none';
+        document.getElementById('gameContainer').style.display = 'none';
+        document.getElementById('startMenu').style.display = 'flex';
+    }
+    
+    // ==================== COMBATE ====================
+    function spawnNewEnemy() {
+        currentEnemy = generateEnemy();
+        currentEnemy.currentHealth = currentEnemy.health;
+        updateEnemyUI();
+        resetTimer();
+        if(currentEnemy.isBoss) {
+            createNotification("⚠️ UM CHEFE APARECEU! ⚠️", 3000);
+        }
+    }
+    
+    function playerAttack() {
+        if(!gameActive || waitingResponse || isPaused) return;
+        
+        const userAnswer = parseFloat(document.getElementById('answerInput').value);
+        if(isNaN(userAnswer)) {
+            document.getElementById('combatFeedback').innerHTML = "📝 Digite um número!";
+            return;
+        }
+        
+        waitingResponse = true;
+        clearInterval(timerInterval);
+        
+        const isCorrect = userAnswer === currentQuestion.answer;
+        
+        if(isCorrect) {
+            let damage = (player.baseDamage + (player.upgrades.damage * 5)) * player.nextAttackBonus;
+            damage += player.currentStreak * 2;
+            player.nextAttackBonus = 1;
+            
+            currentEnemy.currentHealth -= damage;
+            updateEnemyUI();
+            createFloatingText(`${Math.floor(damage)} ⚔️`, "#f39c12", true);
+            
+            player.score += currentEnemy.reward;
+            player.currentStreak++;
+            if(player.currentStreak > player.bestStreak) player.bestStreak = player.currentStreak;
+            
+            document.getElementById('combatFeedback').innerHTML = `✅ ACERTOU! Dano: ${Math.floor(damage)} | +${currentEnemy.reward} pontos!`;
+            
+            if(currentEnemy.currentHealth <= 0) {
+                player.enemiesDefeated++;
+                if(currentEnemy.isBoss) {
+                    player.bossesDefeated++;
+                    createNotification(`🎉 VITÓRIA SOBRE O CHEFE! +${currentEnemy.reward * 2} bônus! 🎉`, 3000);
+                    player.score += currentEnemy.reward;
+                }
+                spawnNewEnemy();
+                player.currentStreak = 0;
+            }
+            
+            updatePlayerUI();
+            checkAchievements();
+            
+            currentQuestion = generateQuestion();
+            document.getElementById('questionText').textContent = currentQuestion.text;
+            document.getElementById('answerInput').value = '';
+            resetTimer();
+        } else {
+            let damageTaken = currentEnemy.damage;
+            if(player.shield > 0) {
+                player.shield--;
+                createFloatingText("🛡️ Bloqueado!", "#3498db");
+            } else {
+                player.health -= damageTaken;
+                player.damageTaken += damageTaken;
+                createFloatingText(`-${damageTaken} ❤️`, "#e74c3c", true);
+            }
+            player.currentStreak = 0;
+            document.getElementById('combatFeedback').innerHTML = `❌ ERROU! Perdeu ${damageTaken} de vida. Correto: ${currentQuestion.answer}`;
+            
+            if(player.health <= 0) {
+                gameOver();
+                return;
+            }
+            updatePlayerUI();
+            checkAchievements();
+        }
+        
+        setTimeout(() => {
+            if(gameActive && !isPaused) {
+                waitingResponse = false;
+                document.getElementById('answerInput').focus();
+            }
+        }, 800);
+    }
+    
+    // ==================== TIMER (30 SEGUNDOS) ====================
+    function resetTimer() {
+        if(timerInterval) clearInterval(timerInterval);
+        if(isPaused) return;
+        
+        timeLeft = TIME_LIMIT;
+        updateTimerDisplay();
+        
+        timerInterval = setInterval(() => {
+            if(!gameActive || waitingResponse || isPaused) return;
+            
+            timeLeft -= 0.1;
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                const damageTaken = currentEnemy.damage;
+                player.health -= damageTaken;
+                player.damageTaken += damageTaken;
+                player.currentStreak = 0;
+                createFloatingText(`-${damageTaken} ❤️ (Timeout)`, "#e74c3c", true);
+                document.getElementById('combatFeedback').innerHTML = `⏰ TEMPO ESGOTADO! Perdeu ${damageTaken} de vida.`;
+                
+                if(player.health <= 0) {
+                    gameOver();
+                    return;
+                }
+                updatePlayerUI();
+                checkAchievements();
+                
+                setTimeout(() => {
+                    if(gameActive && !isPaused) {
+                        waitingResponse = false;
+                        resetTimer();
+                        document.getElementById('answerInput').focus();
+                    }
+                }, 1500);
+                waitingResponse = true;
+            } else {
+                updateTimerDisplay();
+            }
+        }, 100);
+    }
+    
+    function updateTimerDisplay() {
+        const percent = (timeLeft / TIME_LIMIT) * 100;
+        const timerFill = document.getElementById('timerFill');
+        timerFill.style.width = `${Math.max(0, percent)}%`;
+        if(percent < 30) timerFill.classList.add('warning');
+        else timerFill.classList.remove('warning');
+    }
+    
+    // ==================== UI UPDATES ====================
+    function updatePlayerUI() {
+        document.getElementById('playerHealth').textContent = Math.floor(player.health);
+        document.getElementById('playerDamage').textContent = player.baseDamage + (player.upgrades.damage * 5);
+        document.getElementById('playerScore').textContent = Math.floor(player.score);
+        document.getElementById('currentStreak').textContent = player.currentStreak;
+        document.getElementById('bestStreak').textContent = player.bestStreak;
+        document.getElementById('enemiesDefeated').textContent = player.enemiesDefeated;
+        const healthPercent = (player.health / player.maxHealth) * 100;
+        document.getElementById('playerHealthBar').style.width = `${Math.max(0, healthPercent)}%`;
+    }
+    
+    function updateEnemyUI() {
+        if(!currentEnemy) return;
+        document.getElementById('enemySprite').textContent = currentEnemy.sprite;
+        document.getElementById('enemyName').textContent = currentEnemy.name;
+        document.getElementById('enemyHealth').textContent = Math.ceil(currentEnemy.currentHealth);
+        document.getElementById('enemyDamage').textContent = Math.floor(currentEnemy.damage);
+        document.getElementById('enemyReward').textContent = Math.floor(currentEnemy.reward);
+        const healthPercent = (currentEnemy.currentHealth / currentEnemy.maxHealth) * 100;
+        document.getElementById('enemyHealthBar').style.width = `${Math.max(0, healthPercent)}%`;
+    }
+    
+    function updateInventoryUI() {
+        const itemsGrid = document.getElementById('itemsGrid');
+        itemsGrid.innerHTML = '';
+        
+        Object.entries(ITEMS).forEach(([key, item]) => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'item-card';
+            itemDiv.innerHTML = `<div>${item.emoji} ${item.name}</div><div style="font-size:10px">💰 ${item.cost}</div>`;
+            itemDiv.onclick = () => buyItem(key, item);
+            if(player.score < item.cost) itemDiv.style.opacity = '0.5';
+            itemsGrid.appendChild(itemDiv);
+        });
+        
+        const upgradeGrid = document.getElementById('upgradeGrid');
+        upgradeGrid.innerHTML = '';
+        
+        Object.entries(UPGRADES).forEach(([key, upgrade]) => {
+            const level = player.upgrades[key];
+            const cost = upgrade.baseCost * (level + 1);
+            const upgradeDiv = document.createElement('div');
+            upgradeDiv.className = 'upgrade-btn';
+            upgradeDiv.innerHTML = `<div>${upgrade.name}</div><div>Nv.${level}</div><div>💰 ${cost}</div>`;
+            upgradeDiv.onclick = () => buyUpgrade(key, upgrade, cost);
+            if(player.score < cost) upgradeDiv.style.opacity = '0.5';
+            upgradeGrid.appendChild(upgradeDiv);
+        });
+    }
+    
+    function buyItem(itemKey, item) {
+        if(player.score >= item.cost) {
+            player.score -= item.cost;
+            item.effect();
+            updatePlayerUI();
+            updateInventoryUI();
+            createNotification(`Comprou: ${item.name}`, 1500);
+        }
+    }
+    
+    function buyUpgrade(upgradeKey, upgrade, cost) {
+        if(player.score >= cost) {
+            player.score -= cost;
+            player.upgrades[upgradeKey]++;
+            
+            if(upgradeKey === 'maxHealth') {
+                player.maxHealth += 20;
+                player.health += 20;
+            }
+            
+            updatePlayerUI();
+            updateInventoryUI();
+            createNotification(`Upgrade: ${upgrade.name} Nível ${player.upgrades[upgradeKey]}`, 1500);
+        }
+    }
+    
+    function updateAchievementsUI() {
+        const achievementsGrid = document.getElementById('achievementsGrid');
+        achievementsGrid.innerHTML = '';
+        
+        Object.values(achievements).forEach(ach => {
+            const achDiv = document.createElement('div');
+            achDiv.className = 'achievement';
+            achDiv.style.cssText = `background: ${ach.unlocked ? 'linear-gradient(135deg, #27ae60, #2ecc71)' : 'rgba(255,255,255,0.1)'}; padding: 8px; border-radius: 8px; font-size: 11px;`;
+            achDiv.innerHTML = `<div>${ach.name}</div><div style="font-size:9px">${ach.desc}</div>`;
+            achievementsGrid.appendChild(achDiv);
+        });
+    }
+    
+    function checkAchievements() {
+        if(!achievements.firstBlood.unlocked && player.enemiesDefeated >= 1) {
+            achievements.firstBlood.unlocked = true;
+            createNotification("🏆 Conquista: Primeiro Sangue!", 2000);
+        }
+        if(!achievements.streakMaster.unlocked && player.bestStreak >= 10) {
+            achievements.streakMaster.unlocked = true;
+            createNotification("⚡ Conquista: Mestre da Sequência!", 2000);
+        }
+        if(!achievements.richPlayer.unlocked && player.score >= 1000) {
+            achievements.richPlayer.unlocked = true;
+            createNotification("💰 Conquista: Magnata!", 2000);
+        }
+        if(!achievements.survivor.unlocked && player.damageTaken >= 50) {
+            achievements.survivor.unlocked = true;
+            createNotification("🛡️ Conquista: Sobrevivente!", 2000);
+        }
+        if(!achievements.bossKiller.unlocked && player.bossesDefeated >= 1) {
+            achievements.bossKiller.unlocked = true;
+            createNotification("👑 Conquista: Matador de Chefes!", 2000);
+        }
+        updateAchievementsUI();
+    }
+    
+    // ==================== UTILITÁRIOS ====================
+    function createFloatingText(text, color, isDamage = false) {
+        const div = document.createElement('div');
+        div.className = 'damage-number';
+        div.textContent = text;
+        div.style.color = color;
+        div.style.left = (isDamage ? '30%' : '70%');
+        div.style.top = '50%';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 800);
+    }
+    
+    function createNotification(message, duration = 2000) {
+        const notification = document.createElement('div');
+        notification.className = 'notification';
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), duration);
+    }
+    
+    function gameOver() {
+        gameActive = false;
+        clearInterval(timerInterval);
+        
+        document.getElementById('gameContainer').style.display = 'none';
+        document.getElementById('startMenu').style.display = 'flex';
+        
+        createNotification(`💀 GAME OVER! Pontuação: ${Math.floor(player.score)}`, 4000);
+    }
+    
+    function startGame(selectedDifficulty) {
+        difficulty = selectedDifficulty;
+        const diff = difficultySettings[difficulty];
+        
+        player = {
+            health: diff.startHealth,
+            maxHealth: diff.startHealth,
+            baseDamage: 15,
+            score: 0,
+            currentStreak: 0,
+            bestStreak: 0,
+            enemiesDefeated: 0,
+            bossesDefeated: 0,
+            damageTaken: 0,
+            nextAttackBonus: 1,
+            shield: 0,
+            upgrades: { maxHealth: 0, damage: 0 }
+        };
+        
+        achievements = {
+            firstBlood: { name: "🏆 Primeiro Sangue", desc: "Derrote 1 inimigo", unlocked: false },
+            streakMaster: { name: "⚡ Mestre da Sequência", desc: "Sequência de 10 acertos", unlocked: false },
+            richPlayer: { name: "💰 Magnata", desc: "1000 pontos", unlocked: false },
+            survivor: { name: "🛡️ Sobrevivente", desc: "Sobreviva a 50 ataques", unlocked: false },
+            bossKiller: { name: "👑 Matador de Chefes", desc: "Derrote um chefe", unlocked: false }
+        };
+        
+        gameActive = true;
+        waitingResponse = false;
+        isPaused = false;
+        isBossFight = false;
+        
+        document.getElementById('startMenu').style.display = 'none';
+        document.getElementById('gameContainer').style.display = 'block';
+        document.getElementById('pauseMenu').style.display = 'none';
+        
+        spawnNewEnemy();
+        currentQuestion = generateQuestion();
+        document.getElementById('questionText').textContent = currentQuestion.text;
+        document.getElementById('answerInput').value = '';
+        updatePlayerUI();
+        updateInventoryUI();
+        updateAchievementsUI();
+        document.getElementById('answerInput').focus();
+    }
+    
+    // ==================== EVENTOS ====================
+    document.getElementById('startGameBtn').onclick = () => startGame(difficulty);
+    document.getElementById('pauseGameBtn').onclick = () => pauseGame();
+    document.getElementById('menuQuitBtn').onclick = () => quitToMenu();
+    document.getElementById('resumeBtn').onclick = () => resumeGame();
+    document.getElementById('pauseQuitBtn').onclick = () => quitToMenu();
+    
+    document.querySelectorAll('.difficulty-btn').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            difficulty = parseInt(btn.dataset.diff);
+        };
+    });
+    
+    document.getElementById('howToPlayBtn').onclick = () => {
+        alert("📖 COMO JOGAR:\n\n⚔️ ACERTE a conta matemática para ATACAR o inimigo!\n💔 ERRE ou deixe o TEMPO ACABAR e você toma dano!\n💰 Ganhe pontos para COMPRAR itens e upgrades!\n🏆 Derrote chefes a cada 8 inimigos!\n⏰ Você tem 30 segundos para cada questão!\n\n🎮 Botões:\n⏸ PAUSAR - Pausa o jogo\n🏠 SAIR - Volta ao menu principal");
+    };
+    
+    document.getElementById('attackBtn').onclick = playerAttack;
+    document.getElementById('answerInput').addEventListener('keypress', (e) => {
+        if(e.key === 'Enter' && !waitingResponse && gameActive && !isPaused) playerAttack();
+    });
+    
+    // Partículas de fundo
+    function createBackgroundParticles() {
+        const bg = document.getElementById('particleBg');
+        for(let i = 0; i < 30; i++) {
+            const particle = document.createElement('div');
+            particle.style.position = 'absolute';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = Math.random() * 100 + '%';
+            particle.style.width = '2px';
+            particle.style.height = '2px';
+            particle.style.background = `rgba(255,215,0,${Math.random() * 0.5})`;
+            particle.style.borderRadius = '50%';
+            particle.style.animation = `floatParticle ${8 + Math.random() * 15}s linear infinite`;
+            bg.appendChild(particle);
+        }
+    }
+    
+    const styleSheet = document.createElement("style");
+    styleSheet.textContent = `
+        @keyframes floatParticle {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(styleSheet);
+    
+    createBackgroundParticles();
+</script>
+</body>
+</html>
